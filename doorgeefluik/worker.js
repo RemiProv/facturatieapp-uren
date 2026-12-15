@@ -1,11 +1,11 @@
 // Doorgeefluik voor het urenformulier van Atelier Provost (Cloudflare Worker).
 // Ontvangt een verstuurde week van het formulier en bewaart die als tekstbestand
-// in de PRIVÉ-repository RemiProv/facturatieapp-uren-archief:  <Werknemer>/<jaar>/<maandag> week <nr> – verstuurd <datum uur>.txt
+// in de PRIVÉ-repository RemiProv/facturatie-uren-archief:  <Werknemer>/<jaar>/<maandag> week <nr> – verstuurd <datum uur>.txt
 //
 // Nodig bij Cloudflare (Settings › Variables and Secrets):
-//   GITHUB_TOKEN  (Secret) – fine-grained token met enkel "Contents: Read and write" op RemiProv/facturatieapp-uren-archief
+//   GITHUB_TOKEN  (Secret) – fine-grained token met enkel "Contents: Read and write" op RemiProv/facturatie-uren-archief
 
-const REPO = "RemiProv/facturatieapp-uren-archief";
+const REPO = "RemiProv/facturatie-uren-archief";
 const ALLOWED_ORIGINS = ["https://remiprov.github.io"];
 
 const cors = origin => ({

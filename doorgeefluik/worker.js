@@ -62,7 +62,7 @@ export default {
     const url = `https://api.github.com/repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
     const r = await fetch(url, {
       method: "PUT",
-      headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "User-Agent": "atelierprovost-archief",
+      headers: { "Authorization": `Bearer ${String(env.GITHUB_TOKEN || "").trim()}`, "User-Agent": "atelierprovost-archief",
                  "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
       body: JSON.stringify({ message: `Uren ${worker} – week van ${week}`, content: b64(body),
                              committer: { name: "Urenformulier", email: "uren@atelierprovost.be" } }),

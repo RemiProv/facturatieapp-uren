@@ -54,6 +54,10 @@
   .hint { font-size:14px; color:var(--muted); text-align:center; margin-top:10px; }
   .ok { background:#e8f4e9; color:#2e6b33; border-radius:0; padding:12px; text-align:center; margin-top:10px; display:none; }
   .lang { font-size:13px; color:var(--muted); }
+  .langsw { display:flex; justify-content:center; gap:0; margin-bottom:10px; }
+  .langsw button { font:inherit; font-size:14px; padding:6px 14px; border:1px solid #000; background:#fff; color:#000; }
+  .langsw button + button { border-left:none; }
+  .langsw button.on { background:#000; color:#fff; }
   .summary .sumrow { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); font-size:17px; }
   .summary .sumrow span:first-child { color:var(--ink); }
   .summary .sumrow.off { color:var(--muted); }
@@ -62,13 +66,14 @@
 </head>
 <body>
 <header>
+  <div class="langsw"><button data-lang="pl">Polski</button><button data-lang="nl">Nederlands</button></div>
   <div class="brand">ATELIER PROVOST</div>
-  <h1>Godziny pracy</h1>
+  <h1 data-t="title">Godziny pracy</h1>
 </header>
 <div class="wrap">
   <div class="card">
-    <label class="l" for="name">Twoje imię</label>
-    <input id="name" autocomplete="given-name" placeholder="np. Przemek">
+    <label class="l" for="name" data-t="yourname">Twoje imię</label>
+    <input id="name" autocomplete="given-name" data-tp="nameph" placeholder="np. Przemek">
   </div>
 
   <div class="card week">
@@ -80,20 +85,20 @@
   <div id="days"></div>
 
   <div class="card summary">
-    <label class="l">Podsumowanie tygodnia</label>
+    <label class="l" data-t="summary">Podsumowanie tygodnia</label>
     <div id="weeksum"></div>
   </div>
 
   <div class="card">
-    <label class="l" for="note">Uwagi (opcjonalnie)</label>
-    <textarea id="note" placeholder="np. brakuje gipsu na poniedziałek"></textarea>
+    <label class="l" for="note" data-t="notes">Uwagi (opcjonalnie)</label>
+    <textarea id="note" data-tp="noteph" placeholder="np. brakuje gipsu na poniedziałek"></textarea>
   </div>
 
   <div class="total" id="total"></div>
   <a class="btn wa" id="send" target="_blank" rel="noopener">Wyślij przez WhatsApp</a>
-  <button class="btn small" id="copy">Kopiuj tekst (jeśli WhatsApp się nie otwiera)</button>
-  <div class="ok" id="ok">Skopiowano! Wklej w WhatsApp do szefa.</div>
-  <p class="hint">Najpierw sprawdź dni i godziny. Potem naciśnij zielony przycisk i wyślij wiadomość w WhatsApp.</p>
+  <button class="btn small" id="copy" data-t="copy">Kopiuj tekst (jeśli WhatsApp się nie otwiera)</button>
+  <div class="ok" id="ok" data-t="copied">Skopiowano! Wklej w WhatsApp do szefa.</div>
+  <p class="hint" data-t="hint">Najpierw sprawdź dni i godziny. Potem naciśnij zielony przycisk i wyślij wiadomość w WhatsApp.</p>
 </div>
 
 <script>
@@ -108,8 +113,34 @@ const MATERIALS = [
   ["dagkant","narożnik (dagkant)"],["U profiel","profil U"],["metalstud verticaal","profil pionowy (metalstud)"],
   ["ytong","bloczek Ytong"],["ytong lijm","klej do Ytong"],["betonplaat","płyta cementowa"],["hout","drewno"],["vijzen","wkręty"],
 ];
-const PL_DAYS = ["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"];
-const PL_SHORT = ["Nd","Pon","Wt","Śr","Czw","Pt","Sob"];
+const T = {
+  pl: { title: "Godziny pracy", yourname: "Twoje imię", nameph: "np. Przemek", summary: "Podsumowanie tygodnia",
+        notes: "Uwagi (opcjonalnie)", noteph: "np. brakuje gipsu na poniedziałek",
+        copy: "Kopiuj tekst (jeśli WhatsApp się nie otwiera)", copied: "Skopiowano! Wklej w WhatsApp do szefa.",
+        hint: "Najpierw sprawdź dni i godziny. Potem naciśnij zielony przycisk i wyślij wiadomość w WhatsApp.",
+        days: ["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"], short: ["Nd","Pon","Wt","Śr","Czw","Pt","Sob"],
+        worktime: "Czas pracy", hrs: "godz.", endbefore: "⚠️ Koniec jest przed początkiem", remove: "usuń",
+        addmat: "+ Dodaj materiał…", other: "Inny (wpisz)…", matname: "nazwa materiału", add: "Dodaj",
+        start: "Początek", end: "Koniec", site: "Budowa (miejsce)", siteph: "np. Sint-Amands", m2: "m² wykonane (jeśli praca na m²)",
+        m2ph: "np. 25", matsday: "Materiały użyte tego dnia", addmatbtn: "+ Dodaj materiał", sameprev: "↺ Jak poprzedni dzień",
+        worked: "Pracowałem", total: "Razem", totalm2: "Razem m²", pick: "Zaznacz dni, w których pracowałeś.",
+        days_n: "dni", entername: "Wpisz najpierw swoje imię", checkhrs: "Sprawdź godziny", send: "Wyślij przez WhatsApp",
+        week: "Tydzień", mats: "Materiały", notesmsg: "Uwagi", copyfail: "Nie udało się skopiować. Przytrzymaj tekst poniżej i skopiuj.",
+        prevw: "poprzedni tydzień", nextw: "następny tydzień" },
+  nl: { title: "Gewerkte uren", yourname: "Je voornaam", nameph: "bv. Jan", summary: "Overzicht van de week",
+        notes: "Opmerkingen (niet verplicht)", noteph: "bv. er is geen gips meer voor maandag",
+        copy: "Kopieer de tekst (als WhatsApp niet opent)", copied: "Gekopieerd! Plak het in WhatsApp naar Kelly.",
+        hint: "Kijk eerst de dagen en uren na. Druk dan op de groene knop en verstuur het bericht in WhatsApp.",
+        days: ["Zondag","Maandag","Dinsdag","Woensdag","Donderdag","Vrijdag","Zaterdag"], short: ["zo","ma","di","wo","do","vr","za"],
+        worktime: "Gewerkt", hrs: "uur", endbefore: "⚠️ Het einduur ligt voor het beginuur", remove: "verwijder",
+        addmat: "+ Kies materiaal…", other: "Iets anders (typ zelf)…", matname: "naam van het materiaal", add: "Toevoegen",
+        start: "Begin", end: "Einde", site: "Werf (plaats)", siteph: "bv. Sint-Amands", m2: "m² gedaan (als we per m² werken)",
+        m2ph: "bv. 25", matsday: "Materialen gebruikt deze dag", addmatbtn: "+ Materiaal toevoegen", sameprev: "↺ Zoals de vorige dag",
+        worked: "Gewerkt", total: "Totaal", totalm2: "Totaal m²", pick: "Duid de dagen aan waarop je gewerkt hebt.",
+        days_n: "dagen", entername: "Vul eerst je voornaam in", checkhrs: "Kijk de uren na", send: "Verstuur via WhatsApp",
+        week: "Week", mats: "Materialen", notesmsg: "Opmerkingen", copyfail: "Kopiëren lukte niet. Houd de tekst hieronder ingedrukt en kopieer hem.",
+        prevw: "vorige week", nextw: "volgende week" },
+};
 const DEFAULT_TEL = "32475460410";
 // Archief: elke verstuurde week wordt ook bewaard in het privé-archief van Atelier Provost.
 const ARCHIVE_URL = "__ARCHIVE_URL__";
@@ -119,6 +150,24 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem("uren:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("uren:" + k, JSON.stringify(v)); } catch (e) {} },
 };
+
+let LANG = (new URLSearchParams(location.search).get("taal") || "").toLowerCase();
+if (!T[LANG]) LANG = store.get("lang", null) || ((navigator.language || "").toLowerCase().startsWith("nl") ? "nl" : "pl");
+else store.set("lang", LANG);
+let t = T[LANG];
+function applyLang() {
+  t = T[LANG];
+  document.documentElement.lang = LANG;
+  document.title = `${t.title} – Atelier Provost`;
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t[e.dataset.t]);
+  document.querySelectorAll("[data-tp]").forEach(e => e.placeholder = t[e.dataset.tp]);
+  document.getElementById("prev").setAttribute("aria-label", t.prevw);
+  document.getElementById("next").setAttribute("aria-label", t.nextw);
+  document.querySelectorAll(".langsw button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+}
+document.querySelectorAll(".langsw button").forEach(b => b.addEventListener("click", () => {
+  LANG = b.dataset.lang; store.set("lang", LANG); applyLang(); render();
+}));
 
 let weekStart = monday(new Date());
 let state = null;
@@ -170,16 +219,16 @@ function render() {
     const date = new Date(d.date + "T12:00:00");
     const card = el("div", { class: "card day" + (d.on ? "" : " off") });
     const dur = el("div", { class: "dur" });
-    const updDur = () => { const m = mins(d.end) - mins(d.start); dur.textContent = m > 0 ? `Czas pracy: ${hm(m)} godz.` : "⚠️ Koniec jest przed początkiem"; };
+    const updDur = () => { const m = mins(d.end) - mins(d.start); dur.textContent = m > 0 ? `${t.worktime}: ${hm(m)} ${t.hrs}` : t.endbefore; };
     const chips = el("div", { class: "mats" });
     const drawChips = () => {
       chips.innerHTML = "";
       d.mats.forEach((m, j) => chips.append(el("span", { class: "chip" }, `${String(m.q).replace(".", ",")} × ${m.pl}`,
-        el("button", { "aria-label": "usuń", onclick: () => { d.mats.splice(j, 1); drawChips(); save(); } }, "✕"))));
+        el("button", { "aria-label": t.remove, onclick: () => { d.mats.splice(j, 1); drawChips(); save(); } }, "✕"))));
     };
     drawChips();
-    const matSel = el("select", {}, el("option", { value: "" }, "+ Dodaj materiał…"),
-      MATERIALS.map(([nl, pl]) => el("option", { value: nl }, pl)), el("option", { value: "__other" }, "Inny (wpisz)…"));
+    const matSel = el("select", {}, el("option", { value: "" }, t.addmat),
+      MATERIALS.map(([nl, pl]) => el("option", { value: nl }, LANG === "nl" ? nl : pl)), el("option", { value: "__other" }, t.other));
     const qty = el("input", { value: "1", inputmode: "decimal" });
     const addRow = el("div", { class: "add", style: "display:none" }, matSel,
       el("div", { class: "qty" },
@@ -189,34 +238,34 @@ function render() {
         let nl = matSel.value, pl;
         if (!nl) return;
         if (nl === "__other") { const t = (otherInput.value || "").trim(); if (!t) return; pl = t; nl = null; }
-        else pl = MATERIALS.find(m => m[0] === nl)[1];
+        else pl = LANG === "nl" ? nl : MATERIALS.find(m => m[0] === nl)[1];
         const q = parseFloat(String(qty.value).replace(",", ".")) || 1;
         d.mats.push({ nl, pl, q }); matSel.value = ""; qty.value = "1"; otherInput.style.display = "none"; otherInput.value = "";
         drawChips(); save();
-      } }, "Dodaj"));
-    const otherInput = el("input", { placeholder: "nazwa materiału", style: "display:none;grid-column:1/3" });
+      } }, t.add));
+    const otherInput = el("input", { placeholder: t.matname, style: "display:none;grid-column:1/3" });
     addRow.insertBefore(otherInput, addRow.children[1]);
     matSel.addEventListener("change", () => { otherInput.style.display = matSel.value === "__other" ? "block" : "none"; });
     const body = el("div", { class: "body" },
       el("div", { class: "times" },
-        el("div", {}, el("label", { class: "l" }, "Początek"), el("input", { type: "time", value: d.start, oninput: e => { d.start = e.target.value; updDur(); save(); } })),
-        el("div", {}, el("label", { class: "l" }, "Koniec"), el("input", { type: "time", value: d.end, oninput: e => { d.end = e.target.value; updDur(); save(); } }))),
+        el("div", {}, el("label", { class: "l" }, t.start), el("input", { type: "time", value: d.start, oninput: e => { d.start = e.target.value; updDur(); save(); } })),
+        el("div", {}, el("label", { class: "l" }, t.end), el("input", { type: "time", value: d.end, oninput: e => { d.end = e.target.value; updDur(); save(); } }))),
       dur,
-      el("div", { class: "site" }, el("label", { class: "l" }, "Budowa (miejsce)"),
-        el("input", { value: d.site, list: "sitelist", placeholder: "np. Sint-Amands", oninput: e => { d.site = e.target.value; save(); } })),
-      el("div", { class: "site" }, el("label", { class: "l" }, "m² wykonane (jeśli praca na m²)"),
-        el("input", { value: d.m2 || "", inputmode: "decimal", placeholder: "np. 25", oninput: e => { d.m2 = e.target.value; save(); } })),
-      el("label", { class: "l", style: "margin-top:12px" }, "Materiały użyte tego dnia"), chips,
-      el("button", { class: "linkbtn", onclick: () => { addRow.style.display = addRow.style.display === "none" ? "grid" : "none"; } }, "+ Dodaj materiał"), addRow,
+      el("div", { class: "site" }, el("label", { class: "l" }, t.site),
+        el("input", { value: d.site, list: "sitelist", placeholder: t.siteph, oninput: e => { d.site = e.target.value; save(); } })),
+      el("div", { class: "site" }, el("label", { class: "l" }, t.m2),
+        el("input", { value: d.m2 || "", inputmode: "decimal", placeholder: t.m2ph, oninput: e => { d.m2 = e.target.value; save(); } })),
+      el("label", { class: "l", style: "margin-top:12px" }, t.matsday), chips,
+      el("button", { class: "linkbtn", onclick: () => { addRow.style.display = addRow.style.display === "none" ? "grid" : "none"; } }, t.addmatbtn), addRow,
       i > 0 ? el("button", { class: "linkbtn", style: "display:block", onclick: () => {
         const prev = state.days.slice(0, i).filter(x => x.on).pop(); if (!prev) return;
         d.start = prev.start; d.end = prev.end; d.site = prev.site; save(); render();
-      } }, "↺ Jak poprzedni dzień") : null);
+      } }, t.sameprev) : null);
     updDur();
     const sw = el("input", { type: "checkbox", checked: d.on, onchange: e => { d.on = e.target.checked; card.classList.toggle("off", !d.on); save(); } });
     card.append(el("div", { class: "dayhead" },
-      el("div", {}, el("div", { class: "name" }, PL_DAYS[date.getDay()]), el("div", { class: "lang" }, dm(date))),
-      el("label", { class: "toggle" }, "Pracowałem", el("span", { class: "switch" }, sw, el("span")))), body);
+      el("div", {}, el("div", { class: "name" }, t.days[date.getDay()]), el("div", { class: "lang" }, dm(date))),
+      el("label", { class: "toggle" }, t.worked, el("span", { class: "switch" }, sw, el("span")))), body);
     box.append(card);
   });
   update();
@@ -226,18 +275,18 @@ function buildMessage() {
   const name = document.getElementById("name").value.trim();
   const on = state.days.filter(d => d.on);
   let total = 0;
-  const lines = [`Godziny pracy – ${name || "?"}`];
+  const lines = [`${t.title} – ${name || "?"}`];
   const end = addDays(weekStart, 5);
-  lines.push(`Tydzień ${dm(weekStart)} – ${dm(end)}.${end.getFullYear()}`, "");
+  lines.push(`${t.week} ${dm(weekStart)} – ${dm(end)}.${end.getFullYear()}`, "");
   on.forEach(d => {
     const date = new Date(d.date + "T12:00:00");
     const m = Math.max(0, mins(d.end) - mins(d.start)); total += m;
     const q = parseFloat(String(d.m2 || "").replace(",", "."));
-    lines.push(`${PL_SHORT[date.getDay()]} ${dm(date)} | ${d.site || "-"} | ${d.start}–${d.end} | ${hm(m)}` + (q > 0 ? ` | ${String(q).replace(".", ",")} m²` : ""));
-    if (d.mats.length) lines.push(`   Materiały: ${d.mats.map(x => `${String(x.q).replace(".", ",")}× ${x.pl}`).join(", ")}`);
+    lines.push(`${t.short[date.getDay()]} ${dm(date)} | ${d.site || "-"} | ${d.start}–${d.end} | ${hm(m)}` + (q > 0 ? ` | ${String(q).replace(".", ",")} m²` : ""));
+    if (d.mats.length) lines.push(`   ${t.mats}: ${d.mats.map(x => `${String(x.q).replace(".", ",")}× ${x.pl}`).join(", ")}`);
   });
-  lines.push("", `Razem: ${hm(total)} godz.`);
-  if (state.note.trim()) lines.push("", `Uwagi: ${state.note.trim()}`);
+  lines.push("", `${t.total}: ${hm(total)} ${t.hrs}`);
+  if (state.note.trim()) lines.push("", `${t.notesmsg}: ${state.note.trim()}`);
   const code = { v: 1, w: name, n: state.note.trim(), d: on.map(d => {
     const o = { dt: d.date, s: d.start, e: d.end, wf: d.site.trim(), m: d.mats.filter(x => x.nl).map(x => [x.nl, x.q]) };
     const q = parseFloat(String(d.m2 || "").replace(",", ".")); if (q > 0) o.q = q;
@@ -259,21 +308,21 @@ function drawSummary() {
     const m = d.on ? Math.max(0, mins(d.end) - mins(d.start)) : 0;
     total += m;
     box.append(el("div", { class: "sumrow" + (d.on ? "" : " off") },
-      el("span", {}, `${PL_DAYS[date.getDay()]} ${dm(date)}`),
-      el("span", {}, d.on ? (parseFloat(String(d.m2 || "").replace(",", ".")) > 0 ? `${String(d.m2).replace(".", ",")} m²  ·  ` : "") + `${d.start}–${d.end}  ·  ${hm(m)} godz.` : "–")));
+      el("span", {}, `${t.days[date.getDay()]} ${dm(date)}`),
+      el("span", {}, d.on ? (parseFloat(String(d.m2 || "").replace(",", ".")) > 0 ? `${String(d.m2).replace(".", ",")} m²  ·  ` : "") + `${d.start}–${d.end}  ·  ${hm(m)} ${t.hrs}` : "–")));
   });
-  if (totalM2 > 0) box.append(el("div", { class: "sumrow" }, el("span", {}, "Razem m²"), el("b", {}, String(Math.round(totalM2 * 100) / 100).replace(".", ",") + " m²")));
-  box.append(el("div", { class: "sumtot" }, el("span", {}, "Razem"), el("span", {}, `${hm(total)} godz.`)));
+  if (totalM2 > 0) box.append(el("div", { class: "sumrow" }, el("span", {}, t.totalm2), el("b", {}, String(Math.round(totalM2 * 100) / 100).replace(".", ",") + " m²")));
+  box.append(el("div", { class: "sumtot" }, el("span", {}, t.total), el("span", {}, `${hm(total)} ${t.hrs}`)));
 }
 
 function update() {
   drawSummary();
   const msg = buildMessage();
-  document.getElementById("total").innerHTML = msg.count ? `Razem: <b>${hm(msg.total)}</b> godz. (${msg.count} dni)` : "Zaznacz dni, w których pracowałeś.";
+  document.getElementById("total").innerHTML = msg.count ? `${t.total}: <b>${hm(msg.total)}</b> ${t.hrs} (${msg.count} ${t.days_n})` : t.pick;
   const a = document.getElementById("send");
   const bad = state.days.some(d => d.on && mins(d.end) <= mins(d.start));
   a.classList.toggle("disabled", !msg.count || !msg.name || bad);
-  a.textContent = !msg.name ? "Wpisz najpierw swoje imię" : bad ? "Sprawdź godziny" : "Wyślij przez WhatsApp";
+  a.textContent = !msg.name ? t.entername : bad ? t.checkhrs : t.send;
   a.href = `https://wa.me/${tel}?text=${encodeURIComponent(msg.text)}`;
 }
 
@@ -320,10 +369,11 @@ document.getElementById("copy").addEventListener("click", async () => {
   const ok = document.getElementById("ok");
   archive(buildMessage());
   try { await navigator.clipboard.writeText(buildMessage().text); ok.style.display = "block"; setTimeout(() => ok.style.display = "none", 4000); }
-  catch (e) { ok.textContent = "Nie udało się skopiować. Przytrzymaj tekst poniżej i skopiuj."; ok.style.display = "block";
+  catch (e) { ok.textContent = t.copyfail; ok.style.display = "block";
     const pre = document.getElementById("fallback") || document.body.appendChild(el("textarea", { id: "fallback", style: "margin:10px 14px;width:calc(100% - 28px);min-height:200px" }));
     pre.value = buildMessage().text; }
 });
+applyLang();
 load();
 flushOutbox();
 </script>

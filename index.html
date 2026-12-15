@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Godziny pracy – Atelier Provost</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap">
+<style>
+  :root { --ink:#000; --muted:#727272; --line:#e4e4e4; --bg:#f4f4f4; --acc:#000; --wa:#1fa855; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 Montserrat, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding-bottom:40px; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 16px 12px; text-align:center; }
+  header .brand { font-family:Georgia, serif; letter-spacing:.3em; font-size:12px; color:var(--muted); }
+  header h1 { margin:4px 0 0; font-size:21px; font-weight:400; text-transform:uppercase; }
+  header h1::after { content:""; display:block; width:56px; height:3px; background:#000; margin:10px auto 0; }
+  .wrap { padding:14px; max-width:560px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:0; padding:14px; margin-bottom:12px; }
+  label.l { display:block; font-size:14px; color:var(--muted); margin:0 0 4px; }
+  input, select, textarea { font:inherit; font-size:18px; width:100%; padding:11px 12px; border:1px solid #cfccc4; border-radius:0; background:#fff; color:var(--ink); }
+  textarea { min-height:80px; }
+  .week { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .week b { font-size:18px; text-align:center; flex:1; }
+  .arrow { width:52px; height:48px; border-radius:0; border:1px solid var(--line); background:#fff; font-size:22px; }
+  .day.off .body { display:none; }
+  .day.off { opacity:.75; }
+  .dayhead .name { font-family:Georgia, serif; font-weight:400 !important; font-size:20px !important; }
+  .dayhead { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .dayhead .name { font-weight:700; font-size:19px; }
+  .toggle { display:flex; align-items:center; gap:8px; font-size:16px; color:var(--muted); }
+  .switch { position:relative; width:58px; height:34px; flex:none; }
+  .switch input { opacity:0; width:0; height:0; position:absolute; }
+  .switch span { position:absolute; inset:0; background:#d6d3cb; border-radius:0; transition:.2s; }
+  .switch span::before { content:""; position:absolute; width:28px; height:28px; left:3px; top:3px; background:#fff; border-radius:0; transition:.2s; }
+  .switch input:checked + span { background:var(--acc); }
+  .switch input:checked + span::before { transform:translateX(24px); }
+  .times { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .site { margin-top:10px; }
+  .dur { margin-top:8px; font-size:15px; color:var(--muted); }
+  .mats { margin-top:10px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border-radius:0; padding:6px 6px 6px 12px; margin:3px 4px 3px 0; font-size:16px; }
+  .chip button { border:none; background:#fff; border-radius:0; width:28px; height:28px; font-size:15px; }
+  .add { display:grid; grid-template-columns:1fr 92px; gap:8px; margin-top:8px; }
+  .qty { display:flex; align-items:center; gap:4px; }
+  .qty button { width:34px; height:46px; border-radius:0; border:1px solid var(--line); background:#fff; font-size:20px; }
+  .qty input { text-align:center; padding:11px 2px; }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; font-size:19px; font-weight:700; border-radius:0; padding:16px; border:none; }
+  .btn.small { font-size:16px; font-weight:500; padding:10px; background:#fff; border:1px solid #000; color:var(--ink); margin-top:8px; }
+  .btn.wa { background:var(--wa); color:#fff; font-size:20px; padding:18px; }
+  .btn.wa::after { content:"  ⟶"; }
+  .btn.wa.disabled { background:#b9c9bd; pointer-events:none; }
+  .linkbtn { background:none; border:none; color:var(--acc); font-size:16px; padding:6px 0; text-decoration:underline; }
+  .total { font-size:20px; text-align:center; margin:6px 0 12px; }
+  .hint { font-size:14px; color:var(--muted); text-align:center; margin-top:10px; }
+  .ok { background:#e8f4e9; color:#2e6b33; border-radius:0; padding:12px; text-align:center; margin-top:10px; display:none; }
+  .lang { font-size:13px; color:var(--muted); }
+  .summary .sumrow { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--line); font-size:17px; }
+  .summary .sumrow span:first-child { color:var(--ink); }
+  .summary .sumrow.off { color:var(--muted); }
+  .summary .sumtot { display:flex; justify-content:space-between; padding:10px 0 2px; margin-top:4px; border-top:3px solid #000; font-weight:700; font-size:20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">ATELIER PROVOST</div>
+  <h1>Godziny pracy</h1>
+</header>
+<div class="wrap">
+  <div class="card">
+    <label class="l" for="name">Twoje imię</label>
+    <input id="name" autocomplete="given-name" placeholder="np. Przemek">
+  </div>
+
+  <div class="card week">
+    <button class="arrow" id="prev" aria-label="poprzedni tydzień">‹</button>
+    <b id="weeklabel"></b>
+    <button class="arrow" id="next" aria-label="następny tydzień">›</button>
+  </div>
+
+  <div id="days"></div>
+
+  <div class="card summary">
+    <label class="l">Podsumowanie tygodnia</label>
+    <div id="weeksum"></div>
+  </div>
+
+  <div class="card">
+    <label class="l" for="note">Uwagi (opcjonalnie)</label>
+    <textarea id="note" placeholder="np. brakuje gipsu na poniedziałek"></textarea>
+  </div>
+
+  <div class="total" id="total"></div>
+  <a class="btn wa" id="send" target="_blank" rel="noopener">Wyślij przez WhatsApp</a>
+  <button class="btn small" id="copy">Kopiuj tekst (jeśli WhatsApp się nie otwiera)</button>
+  <div class="ok" id="ok">Skopiowano! Wklej w WhatsApp do szefa.</div>
+  <p class="hint">Najpierw sprawdź dni i godziny. Potem naciśnij zielony przycisk i wyślij wiadomość w WhatsApp.</p>
+</div>
+
+<script>
+"use strict";
+// Lista materiałów: [nazwa NL (dla szefa), nazwa PL (dla pracownika)]
+const MATERIALS = [
+  ["gips","gips (worek)"],["kalk","wapno"],["stucanet","siatka Stucanet"],["wedi 1cm","płyta Wedi 1 cm"],
+  ["silicone","silikon"],["schuim","pianka"],["isolatie 4cm","izolacja 4 cm"],["promatec","płyta Promatect"],
+  ["gyplat","płyta Gyplat"],["gyproc","płyta gipsowa (Gyproc)"],["gytex","Gytex"],["stucloper","flizelina ochronna (stucloper)"],
+  ["betocontact","grunt Betokontakt"],["stucprimer","grunt pod tynk"],["thoroseal","Thoroseal (hydroizolacja)"],
+  ["plakband groen","taśma zielona"],["plakband grijs","taśma szara"],["kip masker 2,6","taśma z folią 2,6 m"],
+  ["dagkant","narożnik (dagkant)"],["U profiel","profil U"],["metalstud verticaal","profil pionowy (metalstud)"],
+  ["ytong","bloczek Ytong"],["ytong lijm","klej do Ytong"],["betonplaat","płyta cementowa"],["hout","drewno"],["vijzen","wkręty"],
+];
+const PL_DAYS = ["Niedziela","Poniedziałek","Wtorek","Środa","Czwartek","Piątek","Sobota"];
+const PL_SHORT = ["Nd","Pon","Wt","Śr","Czw","Pt","Sob"];
+const DEFAULT_TEL = "32475460410";
+// Archief: elke verstuurde week wordt ook bewaard in het privé-archief van Atelier Provost.
+const ARCHIVE_URL = "__ARCHIVE_URL__";
+const tel = (location.hash.match(/^#(\d{8,15})$/) || [])[1] || DEFAULT_TEL;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("uren:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("uren:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+let weekStart = monday(new Date());
+let state = null;
+
+function monday(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function dm(d) { return `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}`; }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function mins(t) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+function hm(n) { return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v; else if (k === "checked") e.checked = v;
+    else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => k !== null && k !== undefined && e.append(k));
+  return e;
+}
+
+function load() {
+  const key = "week:" + iso(weekStart);
+  const last = store.get("last", { start: "07:00", end: "16:00", site: "" });
+  state = store.get(key, null) || {
+    days: [0,1,2,3,4,5].map(i => ({ date: iso(addDays(weekStart, i)), on: false, start: last.start, end: last.end, site: last.site, mats: [], m2: "" })),
+    note: "",
+  };
+  render();
+}
+function save() {
+  store.set("week:" + iso(weekStart), state);
+  const lastOn = state.days.filter(d => d.on).pop();
+  if (lastOn) store.set("last", { start: lastOn.start, end: lastOn.end, site: lastOn.site });
+  const sites = new Set(store.get("sites", [])); state.days.forEach(d => d.on && d.site && sites.add(d.site.trim()));
+  store.set("sites", [...sites].slice(-12));
+  update();
+}
+
+function render() {
+  const end = addDays(weekStart, 5);
+  document.getElementById("weeklabel").textContent = `${dm(weekStart)} – ${dm(end)}.${end.getFullYear()}`;
+  document.getElementById("note").value = state.note || "";
+  const box = document.getElementById("days");
+  box.innerHTML = "";
+  const sites = store.get("sites", []);
+  box.append(el("datalist", { id: "sitelist" }, sites.map(s => el("option", { value: s }))));
+  state.days.forEach((d, i) => {
+    const date = new Date(d.date + "T12:00:00");
+    const card = el("div", { class: "card day" + (d.on ? "" : " off") });
+    const dur = el("div", { class: "dur" });
+    const updDur = () => { const m = mins(d.end) - mins(d.start); dur.textContent = m > 0 ? `Czas pracy: ${hm(m)} godz.` : "⚠️ Koniec jest przed początkiem"; };
+    const chips = el("div", { class: "mats" });
+    const drawChips = () => {
+      chips.innerHTML = "";
+      d.mats.forEach((m, j) => chips.append(el("span", { class: "chip" }, `${String(m.q).replace(".", ",")} × ${m.pl}`,
+        el("button", { "aria-label": "usuń", onclick: () => { d.mats.splice(j, 1); drawChips(); save(); } }, "✕"))));
+    };
+    drawChips();
+    const matSel = el("select", {}, el("option", { value: "" }, "+ Dodaj materiał…"),
+      MATERIALS.map(([nl, pl]) => el("option", { value: nl }, pl)), el("option", { value: "__other" }, "Inny (wpisz)…"));
+    const qty = el("input", { value: "1", inputmode: "decimal" });
+    const addRow = el("div", { class: "add", style: "display:none" }, matSel,
+      el("div", { class: "qty" },
+        el("button", { onclick: () => { qty.value = Math.max(0.5, (parseFloat(qty.value.replace(",", ".")) || 1) - 1); } }, "−"), qty,
+        el("button", { onclick: () => { qty.value = (parseFloat(qty.value.replace(",", ".")) || 0) + 1; } }, "+")),
+      el("button", { class: "btn small", style: "grid-column:1/3", onclick: () => {
+        let nl = matSel.value, pl;
+        if (!nl) return;
+        if (nl === "__other") { const t = (otherInput.value || "").trim(); if (!t) return; pl = t; nl = null; }
+        else pl = MATERIALS.find(m => m[0] === nl)[1];
+        const q = parseFloat(String(qty.value).replace(",", ".")) || 1;
+        d.mats.push({ nl, pl, q }); matSel.value = ""; qty.value = "1"; otherInput.style.display = "none"; otherInput.value = "";
+        drawChips(); save();
+      } }, "Dodaj"));
+    const otherInput = el("input", { placeholder: "nazwa materiału", style: "display:none;grid-column:1/3" });
+    addRow.insertBefore(otherInput, addRow.children[1]);
+    matSel.addEventListener("change", () => { otherInput.style.display = matSel.value === "__other" ? "block" : "none"; });
+    const body = el("div", { class: "body" },
+      el("div", { class: "times" },
+        el("div", {}, el("label", { class: "l" }, "Początek"), el("input", { type: "time", value: d.start, oninput: e => { d.start = e.target.value; updDur(); save(); } })),
+        el("div", {}, el("label", { class: "l" }, "Koniec"), el("input", { type: "time", value: d.end, oninput: e => { d.end = e.target.value; updDur(); save(); } }))),
+      dur,
+      el("div", { class: "site" }, el("label", { class: "l" }, "Budowa (miejsce)"),
+        el("input", { value: d.site, list: "sitelist", placeholder: "np. Sint-Amands", oninput: e => { d.site = e.target.value; save(); } })),
+      el("div", { class: "site" }, el("label", { class: "l" }, "m² wykonane (jeśli praca na m²)"),
+        el("input", { value: d.m2 || "", inputmode: "decimal", placeholder: "np. 25", oninput: e => { d.m2 = e.target.value; save(); } })),
+      el("label", { class: "l", style: "margin-top:12px" }, "Materiały użyte tego dnia"), chips,
+      el("button", { class: "linkbtn", onclick: () => { addRow.style.display = addRow.style.display === "none" ? "grid" : "none"; } }, "+ Dodaj materiał"), addRow,
+      i > 0 ? el("button", { class: "linkbtn", style: "display:block", onclick: () => {
+        const prev = state.days.slice(0, i).filter(x => x.on).pop(); if (!prev) return;
+        d.start = prev.start; d.end = prev.end; d.site = prev.site; save(); render();
+      } }, "↺ Jak poprzedni dzień") : null);
+    updDur();
+    const sw = el("input", { type: "checkbox", checked: d.on, onchange: e => { d.on = e.target.checked; card.classList.toggle("off", !d.on); save(); } });
+    card.append(el("div", { class: "dayhead" },
+      el("div", {}, el("div", { class: "name" }, PL_DAYS[date.getDay()]), el("div", { class: "lang" }, dm(date))),
+      el("label", { class: "toggle" }, "Pracowałem", el("span", { class: "switch" }, sw, el("span")))), body);
+    box.append(card);
+  });
+  update();
+}
+
+function buildMessage() {
+  const name = document.getElementById("name").value.trim();
+  const on = state.days.filter(d => d.on);
+  let total = 0;
+  const lines = [`Godziny pracy – ${name || "?"}`];
+  const end = addDays(weekStart, 5);
+  lines.push(`Tydzień ${dm(weekStart)} – ${dm(end)}.${end.getFullYear()}`, "");
+  on.forEach(d => {
+    const date = new Date(d.date + "T12:00:00");
+    const m = Math.max(0, mins(d.end) - mins(d.start)); total += m;
+    const q = parseFloat(String(d.m2 || "").replace(",", "."));
+    lines.push(`${PL_SHORT[date.getDay()]} ${dm(date)} | ${d.site || "-"} | ${d.start}–${d.end} | ${hm(m)}` + (q > 0 ? ` | ${String(q).replace(".", ",")} m²` : ""));
+    if (d.mats.length) lines.push(`   Materiały: ${d.mats.map(x => `${String(x.q).replace(".", ",")}× ${x.pl}`).join(", ")}`);
+  });
+  lines.push("", `Razem: ${hm(total)} godz.`);
+  if (state.note.trim()) lines.push("", `Uwagi: ${state.note.trim()}`);
+  const code = { v: 1, w: name, n: state.note.trim(), d: on.map(d => {
+    const o = { dt: d.date, s: d.start, e: d.end, wf: d.site.trim(), m: d.mats.filter(x => x.nl).map(x => [x.nl, x.q]) };
+    const q = parseFloat(String(d.m2 || "").replace(",", ".")); if (q > 0) o.q = q;
+    const other = d.mats.filter(x => !x.nl).map(x => [x.pl, x.q]); if (other.length) o.x = other;
+    return o;
+  }) };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(code)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  lines.push("", "#UREN:" + b64);
+  return { text: lines.join("\n"), total, count: on.length, name };
+}
+
+function drawSummary() {
+  const box = document.getElementById("weeksum");
+  box.innerHTML = "";
+  let total = 0, totalM2 = 0;
+  state.days.forEach(d => {
+    const date = new Date(d.date + "T12:00:00");
+    if (d.on) totalM2 += parseFloat(String(d.m2 || "").replace(",", ".")) || 0;
+    const m = d.on ? Math.max(0, mins(d.end) - mins(d.start)) : 0;
+    total += m;
+    box.append(el("div", { class: "sumrow" + (d.on ? "" : " off") },
+      el("span", {}, `${PL_DAYS[date.getDay()]} ${dm(date)}`),
+      el("span", {}, d.on ? (parseFloat(String(d.m2 || "").replace(",", ".")) > 0 ? `${String(d.m2).replace(".", ",")} m²  ·  ` : "") + `${d.start}–${d.end}  ·  ${hm(m)} godz.` : "–")));
+  });
+  if (totalM2 > 0) box.append(el("div", { class: "sumrow" }, el("span", {}, "Razem m²"), el("b", {}, String(Math.round(totalM2 * 100) / 100).replace(".", ",") + " m²")));
+  box.append(el("div", { class: "sumtot" }, el("span", {}, "Razem"), el("span", {}, `${hm(total)} godz.`)));
+}
+
+function update() {
+  drawSummary();
+  const msg = buildMessage();
+  document.getElementById("total").innerHTML = msg.count ? `Razem: <b>${hm(msg.total)}</b> godz. (${msg.count} dni)` : "Zaznacz dni, w których pracowałeś.";
+  const a = document.getElementById("send");
+  const bad = state.days.some(d => d.on && mins(d.end) <= mins(d.start));
+  a.classList.toggle("disabled", !msg.count || !msg.name || bad);
+  a.textContent = !msg.name ? "Wpisz najpierw swoje imię" : bad ? "Sprawdź godziny" : "Wyślij przez WhatsApp";
+  a.href = `https://wa.me/${tel}?text=${encodeURIComponent(msg.text)}`;
+}
+
+// ---- archief: wachtrij op de gsm, zodat niets verloren gaat zonder internet
+function archive(msg) {
+  if (!ARCHIVE_URL.startsWith("https://")) return;
+  if (store.get("lastArchived", "") === msg.text) return;  // dezelfde week niet twee keer
+  store.set("lastArchived", msg.text);
+  const now = new Date();
+  const item = { id: now.getTime() + "-" + Math.random().toString(36).slice(2, 8), worker: msg.name,
+                 week: iso(weekStart), sent: now.toISOString(), text: msg.text };
+  const box = store.get("outbox", []);
+  box.push(item); store.set("outbox", box.slice(-50));
+  flushOutbox();
+}
+let flushing = false;
+async function flushOutbox() {
+  if (flushing || !ARCHIVE_URL.startsWith("https://")) return;
+  flushing = true;
+  try {
+    for (const item of store.get("outbox", [])) {
+      try {
+        const r = await fetch(ARCHIVE_URL, { method: "POST", keepalive: true, body: JSON.stringify(item),
+                                             headers: { "Content-Type": "text/plain" } });
+        if (r.ok || r.status === 409) store.set("outbox", store.get("outbox", []).filter(x => x.id !== item.id));
+      } catch (e) { break; }  // geen internet: later opnieuw
+    }
+  } finally { flushing = false; }
+}
+window.addEventListener("online", flushOutbox);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) flushOutbox(); });
+
+document.getElementById("send").addEventListener("click", e => {
+  if (e.currentTarget.classList.contains("disabled")) return;
+  archive(buildMessage());
+});
+
+document.getElementById("name").value = store.get("name", "");
+document.getElementById("name").addEventListener("input", e => { store.set("name", e.target.value); update(); });
+document.getElementById("note").addEventListener("input", e => { state.note = e.target.value; save(); });
+document.getElementById("prev").addEventListener("click", () => { weekStart = addDays(weekStart, -7); load(); });
+document.getElementById("next").addEventListener("click", () => { weekStart = addDays(weekStart, 7); load(); });
+document.getElementById("copy").addEventListener("click", async () => {
+  const ok = document.getElementById("ok");
+  archive(buildMessage());
+  try { await navigator.clipboard.writeText(buildMessage().text); ok.style.display = "block"; setTimeout(() => ok.style.display = "none", 4000); }
+  catch (e) { ok.textContent = "Nie udało się skopiować. Przytrzymaj tekst poniżej i skopiuj."; ok.style.display = "block";
+    const pre = document.getElementById("fallback") || document.body.appendChild(el("textarea", { id: "fallback", style: "margin:10px 14px;width:calc(100% - 28px);min-height:200px" }));
+    pre.value = buildMessage().text; }
+});
+load();
+flushOutbox();
+</script>
+</body>
+</html>

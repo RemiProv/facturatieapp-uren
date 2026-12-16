@@ -124,7 +124,7 @@ const T = {
         start: "Początek", end: "Koniec", site: "Budowa (miejsce)", siteph: "np. Sint-Amands", m2: "m² wykonane (jeśli praca na m²)",
         m2ph: "np. 25", matsday: "Materiały użyte tego dnia", addmatbtn: "+ Dodaj materiał", sameprev: "↺ Jak poprzedni dzień",
         worked: "Pracowałem", total: "Razem", totalm2: "Razem m²", pick: "Zaznacz dni, w których pracowałeś.",
-        days_n: "dni", entername: "Wpisz najpierw swoje imię", checkhrs: "Sprawdź godziny", send: "Wyślij przez WhatsApp",
+        days_n: "dni", day_1: "dzień", entername: "Wpisz najpierw swoje imię", checkhrs: "Sprawdź godziny", send: "Wyślij przez WhatsApp",
         week: "Tydzień", mats: "Materiały", notesmsg: "Uwagi", copyfail: "Nie udało się skopiować. Przytrzymaj tekst poniżej i skopiuj.",
         prevw: "poprzedni tydzień", nextw: "następny tydzień" },
   nl: { title: "Gewerkte uren", yourname: "Je voornaam", nameph: "bv. Jan", summary: "Overzicht van de week",
@@ -137,7 +137,7 @@ const T = {
         start: "Begin", end: "Einde", site: "Werf (plaats)", siteph: "bv. Sint-Amands", m2: "m² gedaan (als we per m² werken)",
         m2ph: "bv. 25", matsday: "Materialen gebruikt deze dag", addmatbtn: "+ Materiaal toevoegen", sameprev: "↺ Zoals de vorige dag",
         worked: "Gewerkt", total: "Totaal", totalm2: "Totaal m²", pick: "Duid de dagen aan waarop je gewerkt hebt.",
-        days_n: "dagen", entername: "Vul eerst je voornaam in", checkhrs: "Kijk de uren na", send: "Verstuur via WhatsApp",
+        days_n: "dagen", day_1: "dag", entername: "Vul eerst je voornaam in", checkhrs: "Kijk de uren na", send: "Verstuur via WhatsApp",
         week: "Week", mats: "Materialen", notesmsg: "Opmerkingen", copyfail: "Kopiëren lukte niet. Houd de tekst hieronder ingedrukt en kopieer hem.",
         prevw: "vorige week", nextw: "volgende week" },
 };
@@ -318,7 +318,7 @@ function drawSummary() {
 function update() {
   drawSummary();
   const msg = buildMessage();
-  document.getElementById("total").innerHTML = msg.count ? `${t.total}: <b>${hm(msg.total)}</b> ${t.hrs} (${msg.count} ${t.days_n})` : t.pick;
+  document.getElementById("total").innerHTML = msg.count ? `${t.total}: <b>${hm(msg.total)}</b> ${t.hrs} (${msg.count} ${msg.count === 1 ? t.day_1 : t.days_n})` : t.pick;
   const a = document.getElementById("send");
   const bad = state.days.some(d => d.on && mins(d.end) <= mins(d.start));
   a.classList.toggle("disabled", !msg.count || !msg.name || bad);
